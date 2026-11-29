@@ -28,25 +28,26 @@ People have built approval buttons before, so here is where Nod sits:
 | Waveshare 1.47in LCD Module, 172x320, ST7789 | https://www.waveshare.com/1.47inch-lcd-module.htm | $9.99 |
 | Kailh Choc v1 switches, 10-pack (red linear) | https://www.adafruit.com/product/5113 | $11.95 |
 | LiPo 3.7 V 350 mAh, 36 x 19.6 x 5.2 mm, JST-PH | https://www.adafruit.com/product/2750 | $6.95 |
-| Magnetic connector, right angle, 4 pins (one male + one female) | https://www.adafruit.com/product/5358 | $6.50 |
 | 4x disc magnets 1/4 x 1/16 in N52 | https://www.kjmagnetics.com/d41-n52-neodymium-disc-magnet | $0.32 each |
 | Optional key light: NeoPixel Nano 2020, 10-pack | https://www.adafruit.com/product/4684 | $3.95 |
 | 1x M2 x 6 mm self-tapping screw, thin silicone wire (30 AWG), double-sided foam tape, CA glue | any hardware store | |
 
 Rough total for one module: about $40 in parts, plus filament. Switches, magnets and LEDs come in packs, so each extra module is cheaper.
 
-## 2. Print (ready-to-print files in `cad/print/`)
+## 2. Print (case v2 files in `cad/print/v2/`, keycaps in `cad/print/`)
+
+Case v2 (Nov 26, 2026) is 26.4 mm wide instead of 25.4 mm. The side walls are thicker so each one has a pocket next to the screen's cable plug, where the wires come out sideways. The side connector slots are gone for now, the switch hole prints open, and the lid is flat inside with no XIAO holder. The v1 files are in `cad/print/v1/`.
 
 | File | Material | Orientation | Notes |
 |---|---|---|---|
-| `nod_shell.stl` | PETG or PLA, 0.2 mm layers, 3 walls, 20% infill | Already saved in print orientation: front (screen) face flat on the bed, open back facing up. Load it and don't rotate it. | Use a 5 mm brim. No supports needed: one 0.2 mm layer is bridged across the switch hole so the switch plate has something to print on. After printing, cut that thin layer out of the square hole with a hobby knife, running the blade along the hole's edges. |
-| `nod_lid.stl` | same | Flat, inside face up | No supports. |
+| `v2/nod_shell_v2.stl` | PETG or PLA, 0.2 mm layers, 3 walls, 20% infill | Already saved in print orientation: front (screen) face flat on the bed, open back facing up. Load it and don't rotate it. | Use a 5 mm brim. No supports. The switch hole prints open, so the plate around it starts in mid-air; if its edges sag or string, trim them with a hobby knife until the switch clips in. |
+| `v2/nod_lid_v2.stl` | same | Flat, inside face up | No supports. Flat inside: the XIAO sits on foam tape. |
 | `nod_keycap_fdm_leg1.20 / 1.28 / 1.35.stl` | PLA or PETG | Face down (already saved that way), no supports | Flat top (no finger dish) so the whole face sits on the bed. Printed in PLA, all three leg sizes fit the switch. Use at least 5 top layers so the inside of the cap prints solid. |
 | `nod_keycap_resin_leg1.20 / 1.28.stl` | Resin | Face down | Resin prints true to size, so these use the drawing's own leg sizes. |
 
-All parts check out with no clashes against the catalog sizes of the screen, switch, battery, XIAO and connectors (`cad/check_fit.py`). Two sizes were not published and are assumptions, so print the shell once and test fit before printing a stack:
+All parts check out with no clashes against the catalog sizes of the screen, switch, battery and XIAO (`cad/check_fit.py`). Two sizes were not published and are assumptions, so print the shell once and test fit:
 - The Waveshare module's thickness and where its glass sits on the board. The window (`WIN_DY` in `nod_case.py`) assumes the glass is centred.
-- The Adafruit 5358 body, taken as 21 x 7 x 7 mm from a reseller listing.
+- Where the screen's cable plug sits. The wire pockets run from y = 40 to 64 mm up the case (`WIRE_Y0`, `WIRE_Y1`), measured from a build photo with margin.
 
 Every dimension is a named parameter at the top of `cad/nod_case.py`. Run `python3 nod_case.py` (needs `pip install cadquery trimesh`) to regenerate the STL and STEP files.
 
@@ -65,15 +66,15 @@ Every dimension is a named parameter at the top of `cad/nod_case.py`. Run `pytho
 | D7 | NeoPixel DIN (optional), its VDD to 3V3, GND to GND |
 | BAT+ / BAT- pads on the back | battery red / black (cut the JST plug off, insulate well) |
 
-The side connectors are not wired in v1. They line the modules up and are there for shared charging later. Charge each module with its own USB-C cable for now: tying several USB VBUS lines together needs proper power-path parts, so it's left out of v1.
+Case v2 has no side connectors. Charge each module with its own USB-C cable.
 
 ## 4. Assemble
 
 1. Glue the four magnets into the side pockets. Right side: N facing out at the top, S at the bottom. Left side: S at the top, N at the bottom. Check with a second module before the glue sets.
-2. Push the male magnetic connector (pogo pins) into the right-side slot from the back, female into the left. Glue. Faces flush with the outside.
-3. Clip the switch into the plate from the front, stem slots running left to right. Push the keycap on.
-4. Screen in from the back, glass against the window, held by the two stop tabs and a strip of foam tape.
-5. Battery behind the screen on foam tape. XIAO on the lid rails, USB-C lined up with the bottom opening.
+2. Clip the switch into the plate from the front, stem slots running left to right. Push the keycap on.
+3. Screen in from the back, glass against the window, held by the two stop tabs and a strip of foam tape.
+4. Screen wires: run them sideways out of the plug into the wall pocket beside it, then flat down the back of the screen.
+5. Battery behind the screen on foam tape. XIAO on the lid with double-sided foam tape, USB-C lined up with the bottom opening.
 6. Hook the lid's bottom edge under the bottom wall, lower it, one M2 screw at the top.
 
 ## 5. Firmware

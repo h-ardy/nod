@@ -1,5 +1,17 @@
 """
-Nod module case, parametric CadQuery model.
+Nod module case v2, parametric CadQuery model.
+
+v2 changes (Nov 26, 2026):
+  - Side walls thickened outward (1.4 -> 1.9 mm, case 25.4 -> 26.4 mm wide); inside is unchanged.
+  - Wire relief pocket cut into both side walls beside the screen's cable plug, so the 8 wires
+    that come out sideways from the plug have about 1.4 mm of room instead of 0.15 mm.
+  - Side connector slots (Adafruit 5358) removed for now. Magnet pockets stay.
+  - Switch hole printed open (no sacrificial layer to cut out).
+  - Lid is flat inside: XIAO standoffs and rails removed. Bottom hooks and screw hole stay.
+  - Edges that touch the print bed are 45 degree chamfers instead of rounds, and the STL
+    is exported finer, for cleaner first layers and smoother curves.
+  - Shell and lid STLs carry 0.4 mm "mouse ear" discs at the four bed corners against warping.
+    Snap or trim them off after printing.
 
 Axes (mm):  X = width (left/right), Y = height (0 = bottom end, USB-C side),
             Z = depth (0 = front face, negative toward the back).
@@ -13,9 +25,10 @@ import cadquery as cq
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out")
 
 # ---------------------------------------------------------------- envelope
-W, H, D = 25.4, 76.2, 25.4          # 1 x 3 x 1 in
-EDGE_R = 1.5                         # outer edge round
-WALL_SIDE = 1.4                      # left/right walls
+W, H, D = 26.4, 76.2, 25.4          # v2: 1 mm wider than 1 x 3 x 1 in, for the wire pockets
+EDGE_R = 1.5                         # round on the four long corner edges
+BED_CHAMFER = 0.8                    # 45 degree chamfer on the front and back face edges (they print on the bed)
+WALL_SIDE = 1.9                      # left/right walls (v2: was 1.4, so the inside is unchanged)
 WALL_END = 2.0                       # top/bottom walls
 FRONT = 2.0                          # front wall
 LID_T = 1.6                          # back lid
@@ -40,7 +53,7 @@ OPEN_W, OPEN_H = CAP_W + 2 * CAP_CLR, CAP_H + 2 * CAP_CLR
 WELL_WALL = 1.2
 PLATE_T = 1.2                        # Choc plate thickness
 SW_CUT = 13.8 + 0.1                  # Choc plate cut-out + print allowance
-SACRIFICIAL_T = float(os.environ.get("NOD_SAC", "0.2"))                  # one 0.2 mm layer bridged over the switch hole (cut it out after printing)
+SACRIFICIAL_T = float(os.environ.get("NOD_SAC", "0"))                    # v2: off, the switch hole is open. Set NOD_SAC=0.2 for a cut-out bridge layer
 STEM_TOP_ABOVE_PLATE = 5.8           # PG1350 drawing
 CAP_PROUD = 0.3                      # cap top sits this far above the front face at rest
 CAP_TOP_T = 1.4
@@ -69,9 +82,14 @@ usb_cz = xiao_bot_z + XIAO_PCB + USB_T / 2              # about -19.0
 USB_OPEN = (9.6, 4.4)
 USB_RECESS = (12.8, 7.2, 1.2)            # pocket for the cable plug, so the plug reaches the board
 
-# ---------------------------------------------------------------- side connectors (Adafruit 5358, 21 x 7 x 7) and magnets (K&J D41-N52)
-CONN_L, CONN_T, CONN_IN, CONN_CLR = 21.0, 7.0, 7.0, 0.3
-CONN_CY = 45.7
+# ---------------------------------------------------------------- screen cable relief (v2)
+# The module's 8-pin plug sits on its back near one long edge and the wires leave it sideways,
+# straight into the side wall. Measured from the build photo: the plug spans about y = 43 to 61.
+WIRE_Y0, WIRE_Y1 = 40.0, 64.0        # pocket length along the case, with margin
+WIRE_Z0 = -12.0                      # pocket runs from the front wall back to here (battery front is -10.4)
+WIRE_DEPTH = 1.1                     # cut into the side wall; leaves 0.8 mm (two 0.4 mm lines)
+
+# ---------------------------------------------------------------- magnets (K&J D41-N52); side connectors removed in v2
 MAG_D, MAG_T = 6.35 + 0.2, 1.59 + 0.16
 MAG_YS = (30.2, 66.0)
 MAG_Z = -19.8
@@ -102,7 +120,20 @@ def mirror_x(solid):
 
 def body():
     b = box(-W / 2, W / 2, 0, H, -D, 0)
-    return b.edges().fillet(EDGE_R)
+    # Rounds only on the four corner edges, which stand upright on the printer. The edges around
+    # the front and back faces lie on the bed, where a round starts as a thin overhang and prints
+    # ragged, so they get a 45 degree chamfer instead.
+    b = b.edges("|Z").fillet(EDGE_R)
+    return b.faces(">Z or <Z").edges().chamfer(BED_CHAMFER)
+
+
+def wire_pocket():
+    """Pocket in the +X side wall for the screen cable (mirror it for the other side)."""
+    x0, x1 = IN_X - 0.01, IN_X + WIRE_DEPTH
+    pts = [(x0, -FRONT), (x1, -FRONT), (x1, WIRE_Z0 + WIRE_DEPTH), (x0, WIRE_Z0 - 0.01)]
+    # XZ workplane: local (x, y) = world (X, Z), normal -Y; offset -y0 puts it at Y = y0, extrude(-L) runs toward +Y
+    return (cq.Workplane("XZ").workplane(offset=-WIRE_Y0)
+            .polyline(pts).close().extrude(-(WIRE_Y1 - WIRE_Y0)))
 
 
 def make_shell():
@@ -143,10 +174,9 @@ def make_shell():
         pocket = (cq.Workplane("YZ").workplane(offset=W / 2 - MAG_T)
                   .center(y, MAG_Z).circle(MAG_D / 2).extrude(MAG_T + 1))
         s = s.cut(mirror_x(pocket))
-    slot = box(IN_X - 1, W / 2 + 1,
-               CONN_CY - (CONN_L + CONN_CLR) / 2, CONN_CY + (CONN_L + CONN_CLR) / 2,
-               -SHELL_D - 1, -SHELL_D + CONN_T + CONN_CLR)
-    s = s.cut(mirror_x(slot))
+    # v2: wire relief beside the screen plug. The back end is a 45 degree slope instead of a flat
+    # ceiling, so it prints without a bridge when the shell is printed face down.
+    s = s.cut(mirror_x(wire_pocket()))
     # XZ workplane normal is -Y: start 1 mm outside the bottom wall (y = -1) and cut through it toward +Y
     usb = (cq.Workplane("XZ").workplane(offset=1)
            .center(0, usb_cz).rect(*USB_OPEN).extrude(-(WALL_END + 2))
@@ -167,11 +197,7 @@ def make_shell():
 def make_lid():
     lid = body().intersect(box(-W, W, -1, H + 1, -D - 1, -SHELL_D))
     top = -SHELL_D
-    # XIAO standoffs under the board edges + side rails
-    st = box(XIAO_W / 2 - 1.5, XIAO_W / 2 - 0.5, XIAO_Y0 + 1, XIAO_Y0 + XIAO_L - 1, top, top + XIAO_STANDOFF)
-    rail = box(XIAO_W / 2 + 0.2, XIAO_W / 2 + 1.2, XIAO_Y0, XIAO_Y0 + XIAO_L,
-               top, top + XIAO_STANDOFF + XIAO_PCB)
-    lid = lid.union(mirror_x(st)).union(mirror_x(rail))
+    # v2: no XIAO standoffs or side rails on the lid
     # bottom hooks (vertical leg + nose that enters the groove in the bottom wall)
     leg = box(HOOK_X[0], HOOK_X[1], Y_IN0 + 0.1, Y_IN0 + 0.9, top - 0.01, HOOK_Z[1])
     nose = box(HOOK_X[0], HOOK_X[1], Y_IN0 - 0.7, Y_IN0 + 0.1, HOOK_Z[0], HOOK_Z[1])
@@ -212,9 +238,24 @@ def make_keycap(leg_t=1.28, pressed=False, leg_d=None, tip=0.0, dish=True):
     return cap
 
 
-def export_stl(shape, path, tol=0.02):
+EAR_R = float(os.environ.get("NOD_EAR_R", "6.0"))   # anti-warp "mouse ears" at the bed corners; 0 turns them off
+EAR_T = 0.4                                          # two 0.2 mm layers: holds the corner down, snaps off after
+
+
+def with_ears(part):
+    """Add thin discs under the four bed-face corners of a part already in print orientation (bed at z = 0)."""
+    if EAR_R <= 0:
+        return part
+    bb = part.val().BoundingBox()
+    for x in (bb.xmin, bb.xmax):
+        for y in (bb.ymin, bb.ymax):
+            part = part.union(cq.Workplane("XY").center(x, y).circle(EAR_R).extrude(EAR_T))
+    return part
+
+
+def export_stl(shape, path, tol=0.01):
     """Export, then drop the sliver triangles OCC leaves at fillet corners so the mesh is watertight."""
-    cq.exporters.export(shape, path, tolerance=tol, angularTolerance=0.1)
+    cq.exporters.export(shape, path, tolerance=tol, angularTolerance=0.05)
     try:
         import trimesh
         m = trimesh.load(path)
@@ -234,8 +275,8 @@ if __name__ == "__main__":
     shell, lid = make_shell(), make_lid()
     # print orientation: front face (screen side) flat on the bed, open back facing up
     shell_print = shell.rotate((0, 0, 0), (0, 1, 0), 180)
-    print("shell watertight:", export_stl(shell_print, os.path.join(OUT, "nod_shell.stl")))
-    print("lid watertight:", export_stl(lid.translate((0, 0, D)), os.path.join(OUT, "nod_lid.stl")))
+    print("shell watertight:", export_stl(with_ears(shell_print), os.path.join(OUT, "nod_shell.stl")))
+    print("lid watertight:", export_stl(with_ears(lid.translate((0, 0, D))), os.path.join(OUT, "nod_lid.stl")))
     # Filament (FDM): flat top, so the whole face sits on the bed when printed face down.
     # Printed in PLA, all three of these leg sizes fit the switch.
     for t in FDM_LEGS:

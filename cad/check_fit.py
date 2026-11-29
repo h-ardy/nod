@@ -2,7 +2,9 @@
 import itertools
 import cadquery as cq
 import trimesh
+import os
 import nod_case as n
+os.chdir(n.OUT)
 
 box = n.box
 shell, lid = n.make_shell(), n.make_lid()
@@ -26,11 +28,10 @@ parts = {
                              n.xiao_bot_z + n.XIAO_PCB, n.xiao_bot_z + n.XIAO_PCB + 2.0),
 }
 for side, sx in (("R", 1), ("L", -1)):
-    x_out = sx * n.W / 2
-    x_in = sx * (n.W / 2 - n.CONN_IN)
-    parts[f"connector {side}"] = box(min(x_in, x_out), max(x_in, x_out),
-                                     n.CONN_CY - n.CONN_L / 2, n.CONN_CY + n.CONN_L / 2,
-                                     -n.SHELL_D, -n.SHELL_D + n.CONN_T)
+    # v2: wires leaving the screen plug sideways, about 1.0 mm thick bundle bent toward the wall
+    xm = sx * n.MOD_W / 2
+    xw = sx * (n.MOD_W / 2 + 1.2)
+    parts[f"screen wires {side}"] = box(min(xm, xw), max(xm, xw), 43.0, 61.0, -n.FRONT - 6.0, -n.FRONT - 2.0)
     for y in n.MAG_YS:
         parts[f"magnet {side}{y}"] = (cq.Workplane("YZ").workplane(offset=(n.W / 2 - 1.59) if sx > 0 else -n.W / 2)
                                      .center(y, n.MAG_Z).circle(6.35 / 2).extrude(1.59))

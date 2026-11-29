@@ -1,0 +1,37 @@
+built in 14s {'W': 36.0, 'END': 84.5, 'Y_AX': 39.55, 'Z_AX': 22.07, 'XIAO_Y0': 60.8, 'TOP_H': 30.1, 'height_at_min': 65.9, 'height_at_30': 63.2, 'slope_deg': 40.0}
+== base parts against the base
+  ok    battery                  shell   0.00  lid   0.00
+  ok    switch top               shell   0.00  lid   0.00
+  ok    switch body              shell   0.00  lid   0.00
+  ok    switch pins + solder     shell   0.00  lid   0.00
+  ok    xiao board               shell   0.00  lid   0.00
+  ok    xiao usb-c               shell   0.00  lid   0.00
+  ok    xiao shield + parts      shell   0.00  lid   0.00
+  ok    header spacer L          shell   0.00  lid   0.00
+  ok    dupont plugs L           shell   0.00  lid   0.00
+  ok    wire bend L              shell   0.00  lid   0.00
+  ok    solder tails L           shell   0.00  lid   0.00
+  ok    header spacer R          shell   0.00  lid   0.00
+  ok    dupont plugs R           shell   0.00  lid   0.00
+  ok    wire bend R              shell   0.00  lid   0.00
+  ok    solder tails R           shell   0.00  lid   0.00
+  ok    usb cable plug           shell   0.00  lid   0.00
+  ok    spring (installed)       shell   0.00  lid   0.00
+== base parts against each other
+== screen parts against the pod and cover
+  ok    screen glass + board           pod   0.00  cover   0.00
+  ok    screen plug + wires zone       pod   0.00  cover   0.00
+  ok    plug overhang + wire bend L    pod   0.00  cover   0.00
+  ok    plug overhang + wire bend R    pod   0.00  cover   0.00
+  ok    pod x cover 0.000
+== shell x lid 0.0  shoe x shell 0.0
+== the pod through its range
+  ok    tilt  15.0: clear
+  ok    tilt  20.0: clear
+  ok    tilt  25.0: clear
+  ok    tilt  30.0: clear
+  ok    tilt  35.0: clear
+  ok    tilt  40.0: clear
+  ok    tilt  45.0: clear
+  ok    tilt  50.0: clear
+FAILS 0

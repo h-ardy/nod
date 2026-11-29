@@ -1,0 +1,32 @@
+== parts against the case
+  ok    screen glass + board         shell   0.00  lid   0.00
+  ok    screen plug + wires zone     shell   0.00  lid   0.00
+  ok    plug overhang + wire bend L  shell   0.00  lid   0.00
+  ok    plug overhang + wire bend R  shell   0.00  lid   0.00
+  ok    battery                      shell   0.00  lid   0.00
+  ok    switch top                   shell   0.00  lid   0.00
+  ok    switch body                  shell   0.00  lid   0.00
+  ok    switch pins + solder         shell   0.00  lid   0.00
+  ok    xiao board                   shell   0.00  lid   0.00
+  ok    xiao usb-c                   shell   0.00  lid   0.00
+  ok    xiao shield + parts          shell   0.00  lid   0.00
+  ok    header spacer L              shell   0.00  lid   0.00
+  ok    dupont plugs L               shell   0.00  lid   0.00
+  ok    wire bend L                  shell   0.00  lid   0.00
+  ok    solder tails L               shell   0.00  lid   0.00
+  ok    header spacer R              shell   0.00  lid   0.00
+  ok    dupont plugs R               shell   0.00  lid   0.00
+  ok    wire bend R                  shell   0.00  lid   0.00
+  ok    solder tails R               shell   0.00  lid   0.00
+  ok    usb cable plug               shell   0.00  lid   0.00
+== parts against each other
+== keycap
+  ok    cap at rest: shell 0.00, switch housing 0.00
+  ok    cap pressed 3 mm: shell 0.00, switch housing 0.00
+== shell x lid overlap: 0.0
+== free room inside: 33.4 cm3; the screen cable's 8 wires at 20 cm are 2.1 cm3 of wire
+== clearances
+  switch pin tips to floor: 2.0
+  pressed cap skirt to plate: 1.35
+  side gap beside the screen board: 2.0
+FAILS 0

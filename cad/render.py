@@ -40,11 +40,11 @@ ghost = [
  (b(-11,11, n.MOD_Y1-38.5, n.MOD_Y1, -6, -2), (0.2,0.35,0.55)),
  (b(-9.8,9.8, n.BAT_Y0, n.BAT_Y0+36, -15.6, -10.4), (0.75,0.76,0.78)),
  (b(-8.9,8.9, n.XIAO_Y0, n.XIAO_Y0+21, n.xiao_bot_z, n.xiao_bot_z+1.2), (0.15,0.45,0.3)),
- (b(5.7,12.7, n.CONN_CY-10.5, n.CONN_CY+10.5, -23.8, -16.8), (0.79,0.64,0.15)),
- (b(-12.7,-5.7, n.CONN_CY-10.5, n.CONN_CY+10.5, -23.8, -16.8), (0.79,0.64,0.15)),
 ]
 acts = [actor(S,dark)] + [actor(tm(g),c) for g,c in ghost]
 render(acts, (-70,-20,-90), (0,38,-12), (0,1,0), "render_back_open.png")
+# 2b straight-on look into the open back at the wire pocket side
+render([actor(S,dark)] + [actor(tm(g),c) for g,c in ghost[:1]], (-35,52,-75), (0,52,-8), (0,1,0), "render_wire_pocket.png", size=(900,1000))
 # 3 section through the key centre (cut at x=0)
 half = shell.intersect(b(-30,0,-1,80,-30,2))
 render([actor(tm(half),dark), actor(tm(cap.intersect(b(-30,0,-1,80,-30,2))),capc), actor(tm(lid.intersect(b(-30,0,-1,80,-30,2))),lidc)],
