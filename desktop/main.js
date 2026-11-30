@@ -184,6 +184,13 @@ ipcMain.handle('nod:config', () => ({ ...nodConfig(), corner: settings.corner, p
 ipcMain.on('nod:expanded', (_e, open) => {
   if (!win) return;
   win.setIgnoreMouseEvents(!open, { forward: true });
+  if (!open) win.setFocusable(false);
+});
+// The window never takes the keyboard, except while you type a change note in the open panel.
+ipcMain.on('nod:typing', (_e, on) => {
+  if (!win) return;
+  win.setFocusable(!!on);
+  if (on) win.focus(); else win.blur();
 });
 
 // Practice key. Sending waits for the answer (like a real agent would) and reports it back.

@@ -37,6 +37,8 @@ def _word(res):
     d = res.get("decision")
     if d == "allow":
         return "APPROVED. Go ahead with exactly this action."
+    if d == "deny" and res.get("note"):
+        return "DENIED by the user on the key, with a change: " + res["note"] + " Do not perform this action as written."
     if d == "deny":
         return "DENIED by the user on the key. Do not perform this action."
     if d == "pending":

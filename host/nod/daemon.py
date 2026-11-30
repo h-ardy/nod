@@ -4,6 +4,8 @@ Hooks, git and the chat bridge talk to it over HTTP on 127.0.0.1 (token required
 It queues requests, puts each one on a lane, and resolves it when that key answers.
 The Nod Dot app listens on /v1/events (WebSocket) and shows a request in full when the key is held.
 It can open and close its panel, but it can never answer a request: only a key press does that.
+With the panel open it can attach a change note ("do this instead"). The note only travels with a
+rejection, and only a double-tap on the key sends one.
 
 Wire protocol to a key: newline-delimited JSON over the Nordic UART Service.
   host -> key  {"t":"add","id","src","c","l1","l2","l3","risk"}   new approval tile
@@ -42,6 +44,7 @@ class Request:
         self.code = "".join(secrets.choice(CODE_ALPHABET) for _ in range(3))   # same code on key and panel
         self.detail, self.why = detail, why
         self.opened = False         # the Nod Dot panel is showing it right now
+        self.note = ""              # "do this instead", typed in the panel, sent only with a deny from the key
         self.kind, self.source = kind, source
         self.l1, self.l2, self.l3, self.risky = l1, l2, l3, risky
         self.ttl = ttl
@@ -244,6 +247,17 @@ class Broker:
             return
         self.emit({"ev": "look", "req": self.public(r)})
 
+    NOTE_MAX = 1000
+
+    def set_note(self, rid, text) -> bool:
+        """The panel typed a change for the request it is showing. Kept only while the panel is open
+        on that request, so nothing else can slip a note onto a request you haven't looked at."""
+        r = self.requests.get(rid)
+        if not r or not r.opened or r.done.is_set():
+            return False
+        r.note = str(text or "").strip()[:self.NOTE_MAX]
+        return True
+
     async def panel(self, rid, is_open: bool):
         """The Nod Dot app opened or closed its panel. Tell the key, so it can take a plain tap."""
         r = self.requests.get(rid)
@@ -348,7 +362,10 @@ def make_app(broker: Broker, tok: str):
             await asyncio.wait_for(r.done.wait(), timeout=wait)
         except asyncio.TimeoutError:
             return {"decision": "pending", "id": r.id, "lane": r.lane}
-        return {"decision": r.decision, "id": r.id, "lane": r.lane}
+        out = {"decision": r.decision, "id": r.id, "lane": r.lane}
+        if r.decision == "deny" and r.note:
+            out["note"] = r.note          # the user's "do this instead", only ever with a rejection
+        return out
 
     @routes.post("/v1/ask")
     async def ask(request):
@@ -409,7 +426,8 @@ def make_app(broker: Broker, tok: str):
 
     @routes.get("/v1/events")
     async def events(request):
-        """Nod Dot app: a snapshot, then live events. It may only open and close its panel."""
+        """Nod Dot app: a snapshot, then live events. It may open and close its panel and attach a
+        change note to the request it shows. It can never answer one."""
         ws = web.WebSocketResponse(heartbeat=20)
         await ws.prepare(request)
         if request.query.get("role") == "key":
@@ -439,6 +457,8 @@ def make_app(broker: Broker, tok: str):
                     continue
                 if cmd.get("cmd") in ("opened", "closed"):
                     await broker.panel(str(cmd.get("id")), cmd["cmd"] == "opened")
+                elif cmd.get("cmd") == "note":
+                    broker.set_note(str(cmd.get("id")), cmd.get("text", ""))
         finally:
             broker.watchers.discard(ws)
             for r in broker.requests.values():          # the panel is gone with the app

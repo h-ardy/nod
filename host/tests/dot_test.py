@@ -114,6 +114,51 @@ async def main():
                 out = json.loads(h.communicate(timeout=10)[0])
                 check("closing the panel and double-tapping denies", out["hookSpecificOutput"]["decision"]["behavior"] == "deny", r)
 
+                # Change: the panel attaches "do this instead"; only a double-tap on the key sends it
+                h = nod("hook", "claude", bg=True); h.stdin.write(perm("rm -rf dist/ build/")); h.stdin.close()
+                add = await next_event(ws, "add")
+                rid = add["req"]["id"]
+                await ws.send_json({"cmd": "note", "id": rid, "text": "sneaky note before anyone looked"})
+                r = await asyncio.to_thread(press, "hold")
+                await next_event(ws, "look")
+                await ws.send_json({"cmd": "opened", "id": rid})
+                await asyncio.sleep(0.2)
+                await asyncio.sleep(0.4)
+                check("a change note sent alone does not answer the request", h.poll() is None)
+                r = await asyncio.to_thread(press, "double")
+                out = json.loads(h.communicate(timeout=10)[0])
+                msg = out["hookSpecificOutput"]["decision"].get("message", "")
+                check("a note sent before the panel opened is dropped", "sneaky" not in msg, msg)
+
+                h = nod("hook", "claude", bg=True); h.stdin.write(perm("rm -rf dist/ build/")); h.stdin.close()
+                add = await next_event(ws, "add")
+                rid = add["req"]["id"]
+                await asyncio.to_thread(press, "hold")
+                await next_event(ws, "look")
+                await ws.send_json({"cmd": "opened", "id": rid})
+                await asyncio.sleep(0.2)
+                await ws.send_json({"cmd": "note", "id": rid, "text": "Only delete build/, keep dist/. Then run the tests."})
+                await asyncio.sleep(0.3)
+                r = await asyncio.to_thread(press, "double")
+                out = json.loads(h.communicate(timeout=10)[0])
+                dec = out["hookSpecificOutput"]["decision"]
+                check("double tap with a change note rejects and passes the note to Claude",
+                      r == "deny" and dec["behavior"] == "deny" and "Only delete build/, keep dist/" in dec.get("message", ""), str(dec))
+
+                h = nod("hook", "claude", bg=True); h.stdin.write(perm("npm test")); h.stdin.close()
+                add = await next_event(ws, "add")
+                rid = add["req"]["id"]
+                await asyncio.to_thread(press, "hold")
+                await next_event(ws, "look")
+                await ws.send_json({"cmd": "opened", "id": rid})
+                await asyncio.sleep(0.2)
+                await ws.send_json({"cmd": "note", "id": rid, "text": "use the fast suite"})
+                await asyncio.sleep(0.3)
+                r = await asyncio.to_thread(press, "tap")
+                out = json.loads(h.communicate(timeout=10)[0])
+                dec = out["hookSpecificOutput"]["decision"]
+                check("a tap still approves as written, the note is not sent", dec["behavior"] == "allow" and "message" not in dec, str(dec))
+
             # app closed: a hold now gets "no screen", and a second hold runs it
             h = nod("hook", "claude", bg=True); h.stdin.write(perm("rm -rf dist/")); h.stdin.close()
             time.sleep(0.8)

@@ -33,13 +33,20 @@
 
     <pre class="detail" id="detail" tabindex="0" aria-label="Full request"></pre>
 
+    <div class="change" id="changeBox" hidden>
+      <label for="changeText">What should it do instead?</label>
+      <textarea id="changeText" rows="3" maxlength="1000" spellcheck="true" placeholder="e.g. Only delete build/, not dist/. Then run the tests."></textarea>
+      <p class="hint">Double tap your key to reject this and send your note. A single tap still approves it as it is.</p>
+    </div>
+
     <footer class="foot">
       <div class="how">
         <span class="key" aria-hidden="true"></span>
-        <p><b>Tap your key</b> to approve. <b>Double tap</b> to reject.</p>
+        <p id="howText"><b>Tap your key</b> to approve. <b>Double tap</b> to reject.</p>
       </div>
       <div class="right">
         <span class="more" id="more"></span>
+        <button type="button" id="change" title="Write what it should do instead, then double tap your key">Change</button>
         <button type="button" id="close">Close</button>
       </div>
     </footer>

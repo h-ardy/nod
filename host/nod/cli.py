@@ -33,6 +33,9 @@ def hook_claude():
         d = res.get("decision")
         if d == "allow":
             out = {"behavior": "allow"}
+        elif d == "deny" and res.get("note"):
+            out = {"behavior": "deny", "message": "The user rejected this on their Nod key and asked for a change. "
+                                                  "Do not run it as written. Their note: " + res["note"]}
         elif d == "deny":
             out = {"behavior": "deny", "message": "The user denied this on their Nod key."}
         else:
@@ -112,6 +115,8 @@ def git_pre_push(remote, url):
         d = res.get("decision")
         if d == "deny":
             print(f"nod: push of {branch} denied on the key", file=sys.stderr)
+            if res.get("note"):
+                print(f"nod: note from the key: {res['note']}", file=sys.stderr)
             return 1
         if d != "allow":
             if strict:

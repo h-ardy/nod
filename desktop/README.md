@@ -35,9 +35,15 @@ These builds aren't code-signed yet, so the first launch shows a warning:
 - The short summary the key shows, then the full request: the whole command, the full diff of an edit, the commits in a push.
 - Claude's own one-line reason, labelled as Claude's. The rest of the panel is built from the real command or file, never from what the model says it's doing.
 
+## Change: reject it and say what to do instead
+
+Click **Change** in the panel and type what the agent should do instead, for example "Only delete build/, keep dist/. Then run the tests." Then double tap your key. The request is rejected and your note goes back to the agent with the rejection, so it can try again your way. A single tap still approves the request as it is, and the note is dropped. Press Esc or click Cancel change to clear it.
+
+The window only takes your keyboard while the change box is open.
+
 ## What it can't do
 
-The panel can't approve or reject anything. It can only open and close itself. Answers come from a press on the key.
+The panel can't approve or reject anything. It can only open and close itself, and attach a change note to the request it is showing. Answers come from a press on the key, and a note only goes out with a double tap.
 
 While the panel is closed, every click passes straight through the dot to whatever is underneath.
 

@@ -170,7 +170,7 @@ Four test suites, 112 checks, all passing:
 cd firmware/sim && ./build.sh && python3 firmware_test.py   # 49: the real firmware, both protocols, gestures, hold to look, screenshots in shots/
 cd host && python3 tests/e2e_test.py                        # 23: hooks, git, chat bridge against simulated keys
 cd host && python3 tests/chain_test.py                      # 26: daemon -> firmware simulator over a fake Bluetooth link, incl. 10 requests at once
-cd host && python3 tests/dot_test.py                        # 14: Nod Dot events, hold to look, matching codes, the panel can't approve
+cd host && python3 tests/dot_test.py                        # 17: Nod Dot events, hold to look, matching codes, the panel can't approve, change notes
 ```
 
 `firmware/sim` compiles `nod_key.cpp` unchanged for your computer, with stand-ins for the board, radio and screen and the real graphics and JSON libraries. Each TCP client is one Bluetooth connection, sent in 20-byte packets like a real default link, and every screen state is saved as a PNG. `host/tests/fakeble` swaps in for the `bleak` Bluetooth library so the real daemon talks to the simulator.
@@ -180,7 +180,7 @@ What these tests can't cover: the radio itself, pairing on a real OS, the screen
 ## 8. Safety rules built in
 - Tile text is built from the real command, path or URL, never from the model's description of it.
 - Risky patterns (rm -rf, sudo, force push, curl piped to a shell, chmod 777, dd, publish, DROP TABLE, terraform destroy, and in chats delete, buy, pay, transfer) are marked red on the key and the dot. They take the same tap, double-tap and hold as everything else, so the red is your cue to hold and read it first.
-- The Nod Dot panel only shows requests. It has no way to approve one: answers come from the key. The key and the panel show the same code so a swapped request is easy to spot.
+- The Nod Dot panel only shows requests. It has no way to approve one: answers come from the key. Its Change box can attach "do this instead" to the request it is showing, and that note only reaches the agent when you double tap the key to reject. The key and the panel show the same code so a swapped request is easy to spot.
 - A timeout or a dead link never approves.
 - The daemon listens only on 127.0.0.1 and wants a random token from `~/.nod/token`, so a web page can't send approvals to it.
 - If a hook process is killed (you answered in the terminal instead), its tile comes off the key.

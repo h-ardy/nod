@@ -1,5 +1,6 @@
 // Nod Dot panel. Listens to the Nod daemon and shows a request in full when its key is held.
-// It can only open and close itself: approving and rejecting happen on the key.
+// It can only open and close itself: approving and rejecting happen on the key. "Change" lets you
+// type what the agent should do instead; the note goes out only when the key rejects (double tap).
 (() => {
   const $ = (id) => document.getElementById(id);
   const body = document.body;
@@ -19,6 +20,8 @@
   const pending = new Map();     // id -> request
   let shown = null;              // request open in the panel
   let closing = null;
+  let noted = '';                // the change note sent for the open request
+  let noteTimer = null;
 
   function setCorner(corner) {
     body.classList.remove('top-right', 'top-left', 'bottom-right', 'bottom-left');
@@ -66,6 +69,32 @@
     fillDetail(r.detail || [r.l1, r.l2, r.l3].filter(Boolean).join('\n'));
   }
 
+  const HOW = '<b>Tap your key</b> to approve. <b>Double tap</b> to reject.';
+  const HOW_CHANGE = '<b>Double tap your key</b> to send the change.';
+
+  function setChanging(on) {
+    body.classList.toggle('changing', on);
+    $('changeBox').hidden = !on;
+    $('change').textContent = on ? 'Cancel change' : 'Change';
+    $('howText').innerHTML = on ? HOW_CHANGE : HOW;
+    app && app.setTyping(on);
+    if (on) setTimeout(() => $('changeText').focus(), 30);
+  }
+
+  function sendNote(text) {
+    if (!shown) return;
+    noted = text.trim();
+    send({ cmd: 'note', id: shown.id, text: noted });
+  }
+
+  function resetChange() {
+    clearTimeout(noteTimer);
+    if (shown && noted) send({ cmd: 'note', id: shown.id, text: '' });
+    noted = '';
+    $('changeText').value = '';
+    if (body.classList.contains('changing')) setChanging(false);
+  }
+
   function send(obj) {
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
   }
@@ -77,6 +106,8 @@
     fill(r);
     refreshDot();
     if (already) return;
+    noted = ''; $('changeText').value = '';
+    if (body.classList.contains('changing')) setChanging(false);
     $('result').hidden = true;
     if (!body.classList.contains('open')) {
       body.classList.add('pulsing');                       // the dot pulses twice, then opens
@@ -94,7 +125,8 @@
   function close(reason) {
     if (!shown) return;
     const id = shown.id;
-    if (reason === 'user') send({ cmd: 'closed', id });
+    if (reason === 'user') { resetChange(); send({ cmd: 'closed', id }); }
+    else if (body.classList.contains('changing')) setChanging(false);
     shown = null;
     body.classList.remove('open');
     app && app.setExpanded(false);
@@ -108,8 +140,11 @@
     if (!shown || shown.id !== id) return;
     const res = $('result');
     const words = { allow: 'Approved', deny: 'Rejected', seen: 'Cleared' };
-    res.className = 'result ' + (decision === 'allow' ? 'allow' : decision === 'deny' ? 'deny' : 'gone');
-    $('resultText').textContent = words[decision] || 'No longer waiting';
+    const changed = decision === 'deny' && noted;
+    res.className = 'result ' + (changed ? 'change' : decision === 'allow' ? 'allow' : decision === 'deny' ? 'deny' : 'gone');
+    $('resultText').textContent = changed ? 'Change sent' : (words[decision] || 'No longer waiting');
+    noted = '';
+    if (body.classList.contains('changing')) setChanging(false);
     res.hidden = false;
     setTimeout(() => close('done'), calm ? 900 : 750);
   }
@@ -154,6 +189,18 @@
   function later() { setTimeout(connect, Math.min(10000, 1000 * 2 ** Math.min(retry++, 3))); }
 
   $('close').addEventListener('click', () => close('user'));
+  $('change').addEventListener('click', () => {
+    if (body.classList.contains('changing')) resetChange();
+    else setChanging(true);
+  });
+  $('changeText').addEventListener('input', (e) => {
+    clearTimeout(noteTimer);
+    const text = e.target.value;
+    noteTimer = setTimeout(() => sendNote(text), 150);
+  });
+  $('changeText').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); resetChange(); }
+  });
   if (app) app.onCorner(setCorner);
   connect();
 })();
