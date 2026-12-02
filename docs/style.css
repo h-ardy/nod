@@ -572,3 +572,10 @@
   .withstrip .lg{height:.72em;width:auto;margin:0 .08em 0 .14em;filter:brightness(0) invert(.93);flex:none;pointer-events:none}
   .withstrip a b{color:var(--ink)}
   .withstrip a:hover .lg{filter:brightness(0) invert(.75) sepia(1) saturate(5) hue-rotate(5deg)}
+  /* manifesto page: the roadmap as a vertical line */
+  .road.v{grid-template-columns:1fr;gap:44px;margin-top:64px;max-width:880px}
+  .road.v::before{left:7px;right:auto;top:0;bottom:0;width:1px;height:auto}
+  .road.v li{padding:0 0 0 44px}
+  .road.v strong{font-family:var(--display);font-weight:700;font-size:clamp(22px,2vw,28px);letter-spacing:-.015em;line-height:1.15}
+  .road.v small{font-family:var(--mono);font-size:13px;line-height:1.5;color:var(--ink-3)}
+  .road.v li.cur b{color:var(--amber)}
