@@ -67,6 +67,20 @@
     $('whyBox').hidden = !r.why;
     $('why').textContent = r.why || '';
     fillDetail(r.detail || [r.l1, r.l2, r.l3].filter(Boolean).join('\n'));
+    showUsage(r);
+  }
+
+  // The agent's units this month, on agent and airlock requests (from usage.json, through the app)
+  async function showUsage(r) {
+    const line = $('usage');
+    line.hidden = true;
+    if (!app || !app.usage || !['agent', 'airlock'].includes(r.source)) return;
+    const u = await app.usage();
+    if (!u || !shown || shown.id !== r.id) return;
+    const n = (x) => x.toLocaleString('en-US');
+    line.textContent = `Agent units this month: ${n(u.used)} of ${n(u.total)} used, ${n(u.left)} left`;
+    line.classList.toggle('out', u.left <= 0);
+    line.hidden = false;
   }
 
   const HOW = '<b>Tap your key</b> to approve. <b>Double tap</b> to reject.';

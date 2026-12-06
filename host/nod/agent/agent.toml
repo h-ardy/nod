@@ -1,0 +1,48 @@
+# nod agent: the models it uses, what one step costs, and the monthly allowance.
+#
+# To change something, put just that part in ~/.nod/agent.toml. Anything you leave out keeps the
+# value here. For example, to allow more each month:
+#
+#   [usage]
+#   monthly_units = 5000
+#
+# Model IDs are from Anthropic's models overview
+# (https://platform.claude.com/docs/en/about-claude/models/overview), checked 2026-12-05.
+# Both models think before they answer (adaptive thinking); "effort" sets how much: low, medium,
+# high, xhigh or max. More effort is slower and costs more tokens.
+#
+# The agent gives a model only the text snapshot of the instrument window and the airlock commands
+# as tools. It does not use Anthropic's computer use tool (computer_toolset_20260801 on these
+# models): that tool sends screenshots and lets the model click anywhere and type anything, which
+# would go around the airlock's rules.
+
+# The model every step starts with.
+[models.small]
+id = "claude-haiku-5-5"
+effort = "low"
+max_tokens = 16000
+units = 1
+
+# Takes over when the small model says it's unsure, when the same command fails twice, or when the
+# screen doesn't match the profile (another window on top, a field that can't be read).
+[models.large]
+id = "claude-sonnet-5-5"
+effort = "medium"
+max_tokens = 16000
+units = 20
+# If this model declines a request on safety grounds, Anthropic's API can run the same request on
+# another model within the same call (server-side fallback, a beta). "default" lets the API choose
+# the model. Set it to "" to turn this off.
+fallbacks = "default"
+
+# A step from a recipe uses no model.
+[recipe]
+units = 0
+
+[usage]
+monthly_units = 2000    # per calendar month (UTC). When it runs out the agent pauses and asks you.
+extend_by = 100         # what one tap adds when it asks
+
+[loop]
+max_steps = 30          # a recipe counts one step for each of its steps
+history = 12            # how many earlier steps each model request shows

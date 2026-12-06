@@ -7,10 +7,17 @@ name = "nod-key"
 version = "0.1.0"
 description = "Laptop side of the Nod approval key: daemon, Claude Code hooks, git hook, chat bridge"
 requires-python = ">=3.10"
-dependencies = ["aiohttp>=3.9", "bleak>=0.22", "mcp>=1.2"]
+dependencies = ["aiohttp>=3.9", "bleak>=0.22", "mcp>=1.2", "cryptography>=42"]
+
+[project.optional-dependencies]
+# nod agent run with Claude (without it, or without ANTHROPIC_API_KEY, the agent uses its FakeModel)
+agent = ["anthropic>=2.17"]
 
 [project.scripts]
 nod = "nod.cli:main"
 
 [tool.setuptools]
-packages = ["nod"]
+packages = ["nod", "nod.agent"]
+
+[tool.setuptools.package-data]
+"nod.agent" = ["agent.toml", "fake_answers.json"]

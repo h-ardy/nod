@@ -1,0 +1,10 @@
+{
+  "about": "Scripted answers for the FakeModel, used when ANTHROPIC_API_KEY isn't set. It plays them back in order for each model, whatever the task says, and answers unsure when a list runs out. These suit the fake ImageLab and a task like: take a good UV image of the gel, nothing saturated. At 1.9 s the fake gel has no saturated pixels and a mean of about 0.11.",
+  "small": [
+    {"tool": "set", "input": {"target": "Filter", "value": "UV Trans"}},
+    {"tool": "set", "input": {"target": "Exposure (s)", "value": "1.9"}},
+    {"tool": "click", "input": {"target": "Preview"}},
+    {"tool": "click", "input": {"target": "Acquire"}}
+  ],
+  "large": []
+}

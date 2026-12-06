@@ -7,6 +7,7 @@ from pathlib import Path
 HOME = Path(os.environ.get("NOD_HOME", Path.home() / ".nod"))
 CONFIG_PATH = HOME / "config.json"
 TOKEN_PATH = HOME / "token"
+LOG_DIR = HOME / "log"                 # the event log (spec/formats.md), one file per UTC day. See eventlog.py
 
 DEFAULTS = {
     "port": 47823,
@@ -16,11 +17,11 @@ DEFAULTS = {
     "routes": {"claude-code": 0, "gemini": 1, "git": 2, "codex": 3, "chat": 0},
     "colors": {
         "claude-code": "D97757", "chat": "D97757", "codex": "E8E6E1",
-        "gemini": "5B8DEF", "git": "3FB950", "*": "E5B53A",
+        "gemini": "5B8DEF", "git": "3FB950", "airlock": "A371F7", "agent": "39C5CF", "*": "E5B53A",
     },
     "labels": {
         "claude-code": "CLAUDE CODE", "chat": "CLAUDE CHAT", "codex": "CODEX",
-        "gemini": "GEMINI CLI", "git": "GIT PUSH",
+        "gemini": "GEMINI CLI", "git": "GIT PUSH", "airlock": "AIRLOCK", "agent": "NOD AGENT",
     },
     # seconds a request may sit on a key before it is withdrawn
     "ask_ttl": 540,

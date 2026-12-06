@@ -1,0 +1,44 @@
+# Task words for the fake ImageLab: what a task's words mean as checks on the screen.
+#
+# nod agent run reads the task ("take a good UV image of the gel, nothing saturated") and adds the
+# checks of every phrase whose words all appear in it. The run stops when all of them pass. A task can
+# also give its checks directly, which replaces these:
+#
+#   nod agent run --sim "..." --check "saturated below 0.0001" --check "Filter is UV Trans"
+#
+# A check is one of:
+#   {saturated: {below: 0.0001}}    an image number: saturated, mean or sharpness, with below, above
+#   {mean: {between: [0.09, 0.15]}}   or between (the same as in a recipe's adjust step)
+#   {field: Filter, is: UV Trans}   a field shows this value
+#   {shows: acquired}               this text is somewhere on the instrument window
+#
+# Words match whole words, and a plural "s" doesn't matter (gels is gel). Put quotes around yes, no,
+# on and off: without them YAML reads them as true or false.
+
+profile: imagelab_sim
+phrases:
+  - words: [uv]
+    check: {field: Filter, is: UV Trans}
+  - words: [white]
+    check: {field: Filter, is: White}
+  - words: [blue]
+    check: {field: Filter, is: Blue}
+
+  # under 1 pixel in 10,000 at full scale
+  - words: [nothing, saturated]
+    check: {saturated: {below: 0.0001}}
+  - words: ["no", saturation]       # quoted: YAML reads a bare no as false
+    check: {saturated: {below: 0.0001}}
+  - words: [not, saturated]
+    check: {saturated: {below: 0.0001}}
+
+  # A gel is mostly dark background, so even a well exposed gel has a low mean: bands near the top of
+  # the range give 0.09 to 0.15 here (the same window as recipes/gel_uv_sim.yaml).
+  - words: [good, gel]
+    check: {mean: {between: [0.09, 0.15]}}
+
+  # "take an image": an acquired image (written to disk), not only a preview
+  - words: [take, image]
+    check: {shows: acquired}
+  - words: [acquire]
+    check: {shows: acquired}

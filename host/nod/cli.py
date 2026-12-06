@@ -2,7 +2,18 @@
 
   nod daemon [--sim N]          run the daemon (or N fake keys in the terminal)
   nod pair                      find keys and set lane order by pressing them left to right
-  nod hook claude               Claude Code hook handler (PermissionRequest, Stop, Notification)
+  nod hook claude               Claude Code hook handler (PreToolUse, PermissionRequest, Stop, Notification)
+  nod rules list                print the active rules (default file, then ~/.nod/rules.yaml)
+  nod rules check '<json>'      print the decision and rule for one hook event (JSON, or - for stdin)
+  nod airlock snapshot --sim    print a snapshot of the fake ImageLab (needs the airlock package and Tesseract)
+  nod airlock run --sim [--view]  type airlock commands by hand against the fake ImageLab
+  nod airlock record --sim NAME   the same, and save the commands that ran as recipes/NAME.yaml
+  nod airlock replay FILE --sim   run a recipe through the airlock, step by step
+  nod agent run --sim "TASK"    let the agent do a task through the airlock (a recipe if one fits, else Claude)
+  nod agent usage               this month's agent units (the allowance is in agent.toml)
+  nod log verify [DATE | --all] check the event log's hash chain and signatures (all of it by default)
+  nod log sessions              list sessions in the log
+  nod log export --session ID --format md|csv|pdf [--out FILE]   one session: who approved what, and when
   nod git-pre-push REMOTE URL   git pre-push hook body
   nod install-git [REPO]        install the pre-push hook into a repo
   nod claude-settings           print the hooks block for ~/.claude/settings.json
@@ -14,19 +25,220 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
+import time
 
-from . import client, config, summarize
+from . import client, config, eventlog, rules, summarize
 
 ZERO = "0" * 40
 
 
 # ------------------------------------------------------------------ Claude Code
+def log_event(evt, decision, rule=None):
+    """One "tool" line in the event log (spec/formats.md) for a tool call the hook saw."""
+    ti = evt.get("tool_input") or {}
+    target = ti.get("command") or ti.get("file_path") or ti.get("notebook_path") or ti.get("url") or ti.get("path") or ""
+    eventlog.write("claude-code", "tool", summarize.clip(target, 200), decision, session=evt.get("session_id"),
+                   tool=evt.get("tool_name"), cwd=evt.get("cwd"), rule=rule)
+
+
+def log_answer(evt, answer, rule):
+    """The "answer" line after an ask: what the key said, or what happened instead."""
+    decision, by, text = {
+        "allow": ("allow", "key", "approved on the key"),
+        "deny": ("block", "key", "denied on the key"),
+        "unavailable": ("ask", None, "Nod key not reachable; Claude Code asked in its own dialog"),
+    }.get(answer, ("block", None, f"no answer on the key in time ({answer})"))
+    eventlog.write("claude-code", "answer", text, decision, session=evt.get("session_id"), tool=evt.get("tool_name"),
+                   cwd=evt.get("cwd"), rule=rule, answered_by=by)
+
+
+def _pretool(decision, reason):
+    return {"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": decision,
+                                   "permissionDecisionReason": reason}}
+
+
+def hook_pretool(evt):
+    """Nod rules. block: deny with the rule name. ask: the key decides, no answer denies.
+    allow: print nothing, so Claude Code's own permissions apply."""
+    try:
+        dec = rules.check(evt)
+    except rules.RulesError as e:
+        log_event(evt, "ask", "rules-error")
+        print(json.dumps(_pretool("ask", f"Nod couldn't read its rules, so a person has to decide: {e}")))
+        return 0
+    if dec.action == "block":
+        log_event(evt, "block", dec.rule)
+        print(json.dumps(_pretool("deny", f"Blocked by Nod rule '{dec.rule}'. Don't try another way to do this; "
+                                          "ask the user if it's really needed.")))
+        return 0
+    if dec.action != "ask":
+        log_event(evt, "allow", dec.rule)
+        return 0
+    log_event(evt, "ask", dec.rule)
+    s = summarize.claude_permission(evt)
+    where = os.path.basename((evt.get("cwd") or "").rstrip("/"))
+    # wait a little past the daemon's own expiry, so a request nobody answers comes back as "timeout"
+    res = client.ask("claude-code", s["l1"], s["l2"], summarize.clip(f"{where}  RULE: {dec.rule}", 40), True,
+                     wait=config.load()["ask_ttl"] + 2, detail=f"Nod rule: {dec.rule}\nMatched: {dec.matched}\n" + s["detail"], why=s["why"])
+    d = res.get("decision")
+    log_answer(evt, d, dec.rule)
+    if d == "allow":
+        out = _pretool("allow", f"Approved on the Nod key (rule '{dec.rule}').")
+    elif d == "deny" and res.get("note"):
+        out = _pretool("deny", f"The user rejected this on their Nod key (rule '{dec.rule}') and asked for a change. "
+                               "Do not run it as written. Their note: " + res["note"])
+    elif d == "deny":
+        out = _pretool("deny", f"The user denied this on their Nod key (rule '{dec.rule}').")
+    elif d == "unavailable":
+        # daemon not running: a person still decides, in Claude Code's own dialog
+        out = _pretool("ask", f"Nod rule '{dec.rule}' needs a person to approve this, and the Nod key isn't reachable.")
+    else:
+        out = _pretool("deny", f"No answer on the Nod key in time (rule '{dec.rule}'), so Nod denied it.")
+    print(json.dumps(out))
+    return 0
+
+
+def rules_cmd(args):
+    if args.action == "list":
+        try:
+            rs = rules.load()
+        except rules.RulesError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print("Rules from: " + ", then ".join(rs.files))
+        for action in ("block", "ask", "allow"):
+            print(f"\n{action}:")
+            for r in rs.of(action) or []:
+                print(f"  {r.name}{'  (yours)' if r.source == 'user' else ''}\n      {r.describe()}")
+            if not rs.of(action):
+                print("  (none)")
+        return 0
+    raw = sys.stdin.read() if args.event in (None, "-") else args.event
+    try:
+        evt = json.loads(raw)
+    except json.JSONDecodeError as e:
+        print(f"error: not JSON ({e})", file=sys.stderr)
+        return 2
+    try:
+        print(rules.check(evt).line())
+    except rules.RulesError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def airlock_cmd(args):
+    """The airlock lives in airlock/ next to host/. Use it if it's installed, or from the repo."""
+    if not args.sim:
+        print("Only --sim works so far. The hardware driver (HDMI capture, USB keyboard and mouse) comes later.",
+              file=sys.stderr)
+        return 2
+    try:
+        try:
+            import airlock  # noqa: F401
+        except ImportError:
+            sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+        from airlock import console, profile, snapshot
+        from airlock.drivers import SimDriver
+    except ImportError as e:
+        print(f"nod airlock needs the airlock package and its dependencies ({e}).\n"
+              "From the repo: pip install -e airlock", file=sys.stderr)
+        return 1
+    if args.action in ("record", "replay") and not args.name:
+        print(f"nod airlock {args.action} needs a {'recipe name' if args.action == 'record' else 'recipe file'}",
+              file=sys.stderr)
+        return 2
+    try:
+        if args.action == "run":
+            return console.run(sim=True, out=args.out, view=args.view)
+        if args.action == "record":
+            return console.run(sim=True, out=args.out, view=args.view, record=args.name, force=args.force)
+        if args.action == "replay":
+            return console.replay(args.name, sim=True, out=args.out, view=args.view)
+    except snapshot.OcrUnavailable as e:
+        print(e, file=sys.stderr)
+        return 1
+    except ValueError as e:
+        print(e, file=sys.stderr)
+        return 2
+    drv = SimDriver(out_dir=args.out)
+    try:
+        snap = snapshot.snapshot(drv.screenshot(), profile.load("imagelab_sim"))
+    except snapshot.OcrUnavailable as e:
+        print(e, file=sys.stderr)
+        return 1
+    print(json.dumps(snap))
+    return 0
+
+
+def log_cmd(args):
+    from . import eventlog, logexport, sign
+    if args.action == "verify":
+        if args.date and args.all:
+            print("give a date or --all, not both", file=sys.stderr)
+            return 2
+        if args.date and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", args.date):
+            print(f"{args.date!r} isn't a date like 2026-12-05", file=sys.stderr)
+            return 2
+        rep = eventlog.check(args.date)
+        mine = sign.current_fingerprint()
+        if rep.ok and not rep.lines:
+            print("The log is empty: nothing to check.")
+            return 0
+        if rep.ok:
+            keys = ", ".join(f"{k}{' (this computer)' if k == mine else ''}" for k in sorted(rep.signers))
+            scope = (f"{args.date}, which follows the day before" if args.date else
+                     f"{rep.files[0][:10]} to {rep.files[-1][:10]}" if len(rep.files) > 1 else rep.files[0][:10])
+            print(f"OK: {rep.lines} line{'s' if rep.lines != 1 else ''} in {len(rep.files)} file{'s' if len(rep.files) != 1 else ''} "
+                  f"({scope}). Hash chain unbroken; every line signed by {keys}.")
+            if rep.note:
+                print(f"Note: {rep.note}.")
+            return 0
+        print(f"BROKEN: {rep.problem}.")
+        if rep.lines:
+            print(f"The {rep.lines} line{'s' if rep.lines != 1 else ''} before it checked out.")
+        return 1
+    if args.action == "sessions":
+        rows = logexport.sessions()
+        if not rows:
+            print("No sessions in the log yet.")
+        for first, last, sid, sources, n, what in rows:
+            print(f"{first}  {sid:<10} {sources:<22} {n:>4} lines  {summarize.clip(what, 50)}")
+        return 0
+    if not args.session or not args.format:
+        print("nod log export needs --session ID and --format md|csv|pdf", file=sys.stderr)
+        return 2
+    try:
+        if args.format == "pdf":
+            data = logexport.pdf(args.session)
+        else:
+            data = (logexport.markdown if args.format == "md" else logexport.csv_text)(args.session)
+    except LookupError as e:
+        print(e.args[0], file=sys.stderr)
+        return 1
+    out = args.out or (f"nod-session-{args.session}.pdf" if args.format == "pdf" else None)
+    if out:
+        with open(out, "wb" if isinstance(data, bytes) else "w") as f:
+            f.write(data)
+        print(f"Wrote {out}")
+    else:
+        sys.stdout.write(data)
+    ok, line = logexport.verification()
+    if not ok:
+        print(f"Warning: {line}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def hook_claude():
     evt = json.load(sys.stdin)
     name = evt.get("hook_event_name")
+    if name == "PreToolUse":
+        return hook_pretool(evt)
     if name == "PermissionRequest":
         s = summarize.claude_permission(evt)
         res = client.ask("claude-code", s["l1"], s["l2"], s["l3"], s["risky"], detail=s["detail"], why=s["why"])
@@ -56,6 +268,7 @@ def hook_claude():
 
 CLAUDE_SETTINGS = {
     "hooks": {
+        "PreToolUse": [{"hooks": [{"type": "command", "command": "nod hook claude", "timeout": 600}]}],
         "PermissionRequest": [{"hooks": [{"type": "command", "command": "nod hook claude", "timeout": 600}]}],
         "Stop": [{"hooks": [{"type": "command", "command": "nod hook claude", "timeout": 10}]}],
         "Notification": [{"matcher": "idle_prompt",
@@ -188,6 +401,30 @@ def main(argv=None):
     g = sub.add_parser("git-pre-push"); g.add_argument("remote"); g.add_argument("url")
     ig = sub.add_parser("install-git"); ig.add_argument("repo", nargs="?", default=".")
     sub.add_parser("claude-settings")
+    ru = sub.add_parser("rules"); ru.add_argument("action", choices=["list", "check"])
+    ru.add_argument("event", nargs="?", help="hook event JSON for 'check' (- or nothing reads stdin)")
+    al = sub.add_parser("airlock"); al.add_argument("action", choices=["snapshot", "run", "record", "replay"])
+    al.add_argument("name", nargs="?", help="record: the recipe name; replay: the recipe file")
+    al.add_argument("--sim", action="store_true", help="use the fake ImageLab instead of real hardware")
+    al.add_argument("--out", help="folder the fake instrument writes files to")
+    al.add_argument("--view", action="store_true", help="also show the fake instrument's window")
+    al.add_argument("--force", action="store_true", help="record: replace a recipe that already exists")
+    ag = sub.add_parser("agent"); ag.add_argument("action", choices=["run", "usage"])
+    ag.add_argument("task", nargs="?", help='run: what to do, like "take a good UV image of the gel, nothing saturated"')
+    ag.add_argument("--sim", action="store_true", help="use the fake ImageLab instead of real hardware")
+    ag.add_argument("--check", action="append", help='run: a check that means done, like "saturated below 0.0001" '
+                    "(repeat it; replaces the checks from the task's words)")
+    ag.add_argument("--no-recipe", action="store_true", help="run: don't use a recipe even if one fits")
+    ag.add_argument("--recipes", help="run: folder of recipes (default: recipes/ in the repo)")
+    ag.add_argument("--max-steps", type=int, help="run: step limit (default from agent.toml)")
+    ag.add_argument("--out", help="run: folder the fake instrument writes files to")
+    ag.add_argument("--view", action="store_true", help="run: also show the fake instrument's window")
+    lg = sub.add_parser("log"); lg.add_argument("action", choices=["verify", "export", "sessions"])
+    lg.add_argument("date", nargs="?", help="verify: one day, YYYY-MM-DD (default: the whole log)")
+    lg.add_argument("--all", action="store_true", help="verify: the whole log (the default)")
+    lg.add_argument("--session", help="export: the session ID (see nod log sessions)")
+    lg.add_argument("--format", choices=["md", "csv", "pdf"], help="export: md, csv or pdf")
+    lg.add_argument("--out", help="export: write to this file (pdf default: nod-session-ID.pdf)")
     sub.add_parser("mcp")
     a = sub.add_parser("ask")
     a.add_argument("--source", default="*"); a.add_argument("--l1", required=True)
@@ -211,6 +448,15 @@ def main(argv=None):
         return git_pre_push(args.remote, args.url)
     elif args.cmd == "install-git":
         install_git(args.repo)
+    elif args.cmd == "rules":
+        return rules_cmd(args)
+    elif args.cmd == "airlock":
+        return airlock_cmd(args)
+    elif args.cmd == "agent":
+        from .agent import command as agent_command
+        return agent_command.main(args)
+    elif args.cmd == "log":
+        return log_cmd(args)
     elif args.cmd == "claude-settings":
         print(json.dumps(CLAUDE_SETTINGS, indent=2))
     elif args.cmd == "mcp":

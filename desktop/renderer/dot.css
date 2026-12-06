@@ -79,6 +79,10 @@ body.top-right .panel .head, body.top-left .panel .head { margin-top: 2px; }
 .risk::before { content: ""; width: 8px; height: 8px; background: var(--red); transform: rotate(45deg); flex: none; }
 .risk[hidden] { display: none; }
 
+.usage { margin: -6px 0 0; font: 400 12px 'NodMono', monospace; color: var(--ink-3); letter-spacing: .02em; }
+.usage[hidden] { display: none; }
+.usage.out { color: var(--amber); }
+
 .what h1 { margin: 0; font: 800 30px/1 'Bricolage', sans-serif; letter-spacing: -.03em; }
 .what p { margin: 8px 0 0; font: 400 15px/1.45 'NodMono', monospace; color: var(--ink); word-break: break-word; }
 

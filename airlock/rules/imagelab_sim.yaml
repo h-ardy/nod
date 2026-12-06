@@ -1,0 +1,37 @@
+# Instrument rules for the fake ImageLab. airlock/rules.py explains the format.
+# Checked before every command: block rules, then ranges, then ask, then allow, then "otherwise".
+
+instrument: Gel imager (ImageLab, simulated)
+profile: imagelab_sim
+window: ImageLab 4.2 (simulated)
+otherwise: ask            # anything not named below needs a tap
+
+ranges:
+  Exposure (s): [0.1, 5]
+
+block:
+  # anything in Settings > Calibration: the menu item that opens it, everything on it, and every
+  # command while it is open
+  - {name: calibration, area: calibration}
+  - {name: other-window, other_windows: true}
+  # the airlock has no file commands, so a delete could only come from a key combo. Same for quitting.
+  - name: delete-or-quit
+    do: key
+    value: [delete, shift+delete, cmd+backspace, ctrl+backspace, cmd+q, ctrl+q, cmd+w, ctrl+w, alt+f4]
+
+ask:
+  - {name: acquire, do: click, target: Acquire}
+  - {name: save, do: click, target: [Save, OK, "Yes"]}
+  - {name: export, do: click, target: Export}
+  - {name: screenshot, do: request_screenshot}       # always asks anyway; see airlock/service.py
+
+allow:
+  - {name: set-exposure, do: set, target: "Exposure (s)"}
+  - {name: set-filter, do: set, target: Filter}
+  # typing a name in the Save dialog writes nothing; OK (which asks) does
+  - {name: set-file-name, do: set, target: File name}
+  - {name: preview, do: click, target: Preview}
+  # backing out of a dialog changes nothing
+  - {name: back-out, do: click, target: [Cancel, "No"]}
+  - {name: back-out-key, do: key, value: escape}
+  - {name: wait, do: wait_for}

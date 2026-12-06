@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nod-airlock"
+version = "0.1.0"
+description = "Nod airlock (exploring): lets an AI agent help set up lab instruments, with rules in code and a tap at the bench"
+requires-python = ">=3.10"
+# OCR also needs the Tesseract program itself: brew install tesseract
+# cryptography: the airlock signs its lines in the Nod event log (host/nod/sign.py)
+dependencies = ["pillow>=10.1", "pyyaml>=6", "numpy>=1.26", "pytesseract>=0.3.10", "cryptography>=42"]
+
+[tool.setuptools]
+# this folder is the airlock package itself, so `python -m airlock.sim.view` also works from the repo root
+package-dir = {"airlock" = "."}
+packages = ["airlock", "airlock.sim", "airlock.drivers"]
+
+[tool.setuptools.package-data]
+airlock = ["profiles/*.yaml", "rules/*.yaml", "tasks/*.yaml"]

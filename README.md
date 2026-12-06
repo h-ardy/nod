@@ -112,7 +112,7 @@ This is enforced by the app itself, unlike the MCP chat bridge below. Per Anthro
 ## 6. Laptop side
 
 ```
-cd host && pip install .
+cd host && pip install -e .   # -e keeps the link to rules/default.yaml in the repo
 nod pair                      # every key shows PRESS; press them left to right (stop the daemon first)
 nod daemon                    # keep running (login item, launchd or systemd)
 ```
@@ -123,6 +123,7 @@ nod daemon                    # keep running (login item, launchd or systemd)
 ```json
 {
   "hooks": {
+    "PreToolUse": [{"hooks": [{"type": "command", "command": "nod hook claude", "timeout": 600}]}],
     "PermissionRequest": [{"hooks": [{"type": "command", "command": "nod hook claude", "timeout": 600}]}],
     "Stop": [{"hooks": [{"type": "command", "command": "nod hook claude", "timeout": 10}]}],
     "Notification": [{"matcher": "idle_prompt", "hooks": [{"type": "command", "command": "nod hook claude", "timeout": 10}]}]
@@ -130,9 +131,38 @@ nod daemon                    # keep running (login item, launchd or systemd)
 }
 ```
 
+- **PreToolUse** fires before every tool call and checks it against Nod's rules (below). Block: Claude is told no, with the rule's name. Ask: the request goes to the key; a tap allows it, a double tap denies it, and no answer before the timeout denies it. If the daemon isn't running, you get Claude Code's own dialog instead. Anything else: the hook says nothing and Claude Code's own permissions apply. Every call is written to the event log, `~/.nod/log/YYYY-MM-DD.jsonl`, with the rule that matched and the key's answer. The format is in `spec/formats.md`; each line carries the hash of the one before it, so a changed or missing line shows.
 - **PermissionRequest** fires only when Claude Code would otherwise show you its permission dialog. The hook waits for the key and answers allow or deny. If the key is off, times out (9 min) or the daemon isn't running, the hook prints nothing and you get the normal dialog. Nothing is ever approved by default.
 - **Stop** puts a "Done" note on the key when a turn finishes, so you know to come back.
 - **Notification / idle_prompt** puts "Waiting for you" on the key.
+
+### Rules
+The starter rules live in `rules/default.yaml`. They block `rm -rf` on `/` or `~`, and ask before writing outside the project, reading `.env`, `*.pem` or `~/.ssh/*` files, curl or wget that sends data, `scp`, rsync to or from a remote, npm/pip/brew installs, and `git push` to main or master. Rules are plain code with globs, not another AI. The file explains the format.
+
+To change them, write `~/.nod/rules.yaml`. A rule there with the same name as a default replaces it, and `off: true` turns it off:
+```yaml
+allow:
+  - name: git-push-main        # I push to main on purpose in my own repos
+    bash: ["git push *"]
+ask:
+  - name: package-install
+    off: true
+```
+```
+nod rules list                                    # the active rules and where they came from
+nod rules check '{"tool_name": "Bash", "tool_input": {"command": "git push origin main"}, "cwd": "."}'
+```
+Checking shell text is a best effort, not a sandbox. A plain `git push` while you're on main doesn't name the branch, so this rule misses it (the git pre-push hook still asks), and a command built at run time can do things its text doesn't show.
+
+### The signed log
+Every line in `~/.nod/log/` is signed with an Ed25519 key that Nod makes the first time it logs something (`~/.nod/keys`, private key mode 600). For now it's a software key on your computer; later the key's secure chip signs instead, with the same format.
+```
+nod log verify                  # the whole log: hash chain, every signature, and nothing cut off the end
+nod log verify 2026-12-05       # one day
+nod log sessions                # session IDs
+nod log export --session a1b2 --format md     # or csv, or pdf (--out FILE)
+```
+`verify` names the first broken line. `export` shows who approved what and when, the instrument settings and image numbers for airlock sessions, and ends with the result of verifying the whole log. A software key shows that the log wasn't changed after it was written. It can't show that nobody with access to your computer made a forgery, since they could use the key too.
 
 ### git push
 ```
@@ -157,7 +187,7 @@ cd desktop && npm install && npm start     # run it
 npm run dist:mac                            # build a .dmg (on a Mac)
 npm run dist:win                            # build a Windows installer (on Windows)
 ```
-Pick the corner and turn on "Open at login" from its menu-bar (Mac) or tray (Windows) icon. Details in `desktop/README.md`.
+Pick the corner and turn on "Open at login" from its menu-bar (Mac) or tray (Windows) icon. Details in `desktop/README.md`. The same menu shows how many agent units (`nod agent`, see `airlock/README.md`) are used this month, and agent and airlock requests show it in the panel.
 
 ### Anything else
 `nod ask --source codex --l1 "Shell" --l2 "pytest -q"` exits 0 on approve, 1 on deny, 2 if unavailable. `nod notify --l1 Done --l2 "export finished"` shows a note. Point any tool that has a pre-action hook at these.

@@ -1,0 +1,70 @@
+# Nod starter rules. Plain code checks these on every Claude Code tool call (PreToolUse hook).
+#
+#   block  stop the action. Claude is told which rule stopped it.
+#   ask    send it to the key and Nod Dot. A tap allows it, a double tap denies it, no answer denies it.
+#   allow  exceptions: a target that matches an allow rule skips the ask rules (never the block rules).
+#          Anything no rule matches is also allowed, and Claude Code's own permissions still apply.
+#
+# Matchers (a rule matches if any one of them does):
+#   bash: [globs]        each command in a Bash call, split on && || ; | and newlines.
+#                        sudo, env and VAR=value prefixes are dropped, quotes are removed,
+#                        and $HOME or your home path is written as ~.
+#   read: [globs]        files read by the Read and Grep tools, and file names in a Bash command
+#   write: [globs]       files written by Write, Edit, MultiEdit and NotebookEdit, and Bash > redirects
+#   write_outside: project
+#                        a write outside the project (git rev-parse --show-toplevel in Claude's folder)
+#
+# Globs: * matches anything (including /), ? one character, [abc] one of a set, [*] a literal *,
+# and {a,b} either a or b. A path glob with no / matches the file name in any folder.
+# ~ means your home folder.
+#
+# Override any rule in ~/.nod/rules.yaml. A rule there with the same name replaces this one,
+# even under a different list, and "off: true" turns it off.
+
+block:
+  - name: rm-rf-root-or-home
+    bash:
+      - "rm -{rf,fr,Rf,fR,r -f,f -r,R -f,f -R}{, *} {/,/[*],~,~/[*]}{, *}"
+
+ask:
+  - name: write-outside-project
+    write_outside: project
+
+  - name: read-env-file
+    read: [".env", ".env.*"]
+
+  - name: read-pem-file
+    read: ["*.pem"]
+
+  - name: read-ssh-folder
+    read: ["~/.ssh/*"]
+
+  - name: curl-or-wget-sends-data
+    bash:
+      - "curl* {-d,--data,-F,--form,-T,--upload-file,--json}*"
+      - "curl* {-X,--request} {POST,PUT,PATCH}*"
+      - "curl* -X{POST,PUT,PATCH}*"
+      - "wget* --{post-data,post-file,body-data,body-file}*"
+      - "wget* --method{=, }{POST,PUT,PATCH}*"
+
+  - name: scp
+    bash: ["scp *"]
+
+  - name: rsync-remote
+    bash: ["rsync *:*"]
+
+  - name: package-install
+    bash:
+      - "npm {install,i,add,ci}{, *}"
+      - "{pip,pip3} install *"
+      - "{python,python3} -m pip install *"
+      - "brew install *"
+
+  - name: git-push-main
+    bash:
+      - "git {,-C * }push *[ :+]{main,master}{, *}"
+      - "git {,-C * }push *refs/heads/{main,master}{, *}"
+
+allow:
+  - name: env-example-file
+    read: [".env.example", ".env.sample", ".env.template"]

@@ -1,0 +1,86 @@
+# Screen profile: ImageLab 4.2 (simulated)
+#
+# Where each control sits, so airlock code can read regions instead of guessing.
+# box: [x1, y1, x2, y2] in pixels from the window's top left. x2 and y2 are just outside the box.
+# window x and y: where the window's top left sits on the captured screen (0, 0 for the simulator,
+# whose screen is only this window).
+# Click the center of a box to use it.
+#
+# kind:
+#   field     click to select all of it, then type. Enter or Tab (or clicking elsewhere) commits it.
+#             commit: the key the airlock presses after typing: enter (the default), tab, or none.
+#             Use none in a dialog where Enter would press the dialog's default button.
+#   dropdown  click to open the list, then click an option (or up/down and Enter)
+#   button    click to run it
+#   menu      click to open its menu. Disabled items do nothing.
+#   checkbox  click to toggle
+#   text      read only (status line, info, image)
+#   dialog    the dialog's outline. While a dialog is open, clicks outside it do nothing.
+#             title: the strip with the dialog's name, used to tell whether it is open.
+#
+# Optional hints for reading the screen (airlock/snapshot.py):
+#   text_box         read text here instead of the whole box
+#   saturated_color  how the program paints saturated pixels in the image
+#   empty_text       what the image panel says when there is no image
+#
+# Screens: a screen lists what is live in that state. Popups (filter_open, settings_menu) sit on top
+# of main, and any click closes them. Dialogs hide everything under them until closed.
+
+app: ImageLab 4.2 (simulated)
+window:
+  x: 0
+  y: 0
+  width: 1280
+  height: 800
+
+screens:
+  main:
+    title_bar:      {kind: text, box: [0, 0, 1280, 30], text_box: [0, 0, 420, 30], reads: "ImageLab 4.2 (simulated)"}
+    menu.file:      {kind: menu, box: [8, 30, 58, 54], label: File, disabled: true}
+    menu.settings:  {kind: menu, box: [62, 30, 142, 54], label: Settings, opens: settings_menu}
+    menu.help:      {kind: menu, box: [146, 30, 196, 54], label: Help, disabled: true}
+    exposure:       {kind: field, box: [200, 100, 360, 130], label: "Exposure (s)", unit: s, range: [0.001, 30], format: "0.000", default: 0.5}
+    gain:           {kind: field, box: [200, 150, 360, 180], label: Gain, range: [1.0, 8.0], format: "0.0", default: 1.0}
+    filter:         {kind: dropdown, box: [200, 200, 400, 230], text_box: [202, 202, 372, 228], label: Filter, options: [UV Trans, White, Blue], default: UV Trans, opens: filter_open}
+    preview:        {kind: button, box: [40, 270, 150, 310], label: Preview, effect: "shows a new image, saves nothing"}
+    acquire:        {kind: button, box: [165, 270, 275, 310], label: Acquire, effect: "takes an image and writes gel_NNNN.png"}
+    save:           {kind: button, box: [290, 270, 400, 310], label: Save, opens: save_dialog}
+    export:         {kind: button, box: [415, 270, 525, 310], label: Export, effect: "writes export_NNNN.tif"}
+    image_info:     {kind: text, box: [24, 350, 620, 560], reads: "last file, folder, max value, saturated pixels, flat-field, dark frame"}
+    image_panel:    {kind: text, box: [640, 70, 1260, 740], reads: "the gel; saturated pixels show red", image_at: [670, 105, 1230, 705],
+                     saturated_color: [255, 0, 0], empty_text: "No image", empty_box: [840, 380, 1100, 420]}
+    status_line:    {kind: text, box: [0, 772, 1280, 800]}
+
+  filter_open:
+    filter.option.uv_trans: {kind: button, box: [200, 230, 400, 260], label: UV Trans}
+    filter.option.white:    {kind: button, box: [200, 260, 400, 290], label: White}
+    filter.option.blue:     {kind: button, box: [200, 290, 400, 320], label: Blue}
+
+  settings_menu:
+    settings.calibration: {kind: button, box: [62, 54, 262, 84], label: "Calibration...", opens: calibration}
+    settings.reset:       {kind: button, box: [62, 84, 262, 114], label: Reset to defaults}
+
+  calibration:
+    calibration.dialog:     {kind: dialog, box: [390, 200, 890, 560], title: [393, 203, 886, 227], label: Calibration}
+    calibration.flat_field: {kind: checkbox, box: [420, 256, 700, 284], label: Flat-field correction, default: true}
+    calibration.dark_frame: {kind: button, box: [420, 320, 600, 360], label: Run dark frame}
+    calibration.close:      {kind: button, box: [770, 500, 870, 540], label: Close}
+
+  save_dialog:
+    save_dialog.dialog: {kind: dialog, box: [440, 260, 840, 470], title: [443, 263, 836, 287], label: Save image as}
+    save_dialog.name:   {kind: field, box: [464, 320, 816, 350], label: "File name", default: untitled.png, commit: none}  # Enter here presses OK
+    save_dialog.ok:     {kind: button, box: [600, 410, 700, 446], label: OK}
+    save_dialog.cancel: {kind: button, box: [716, 410, 816, 446], label: Cancel}
+
+  confirm:
+    confirm.dialog: {kind: dialog, box: [470, 320, 810, 470], title: [473, 323, 806, 347], label: Confirm Save As, reads: "<name> already exists. Do you want to replace it?"}
+    confirm.yes:    {kind: button, box: [540, 420, 640, 456], label: "Yes", effect: replaces the file}
+    confirm.no:     {kind: button, box: [656, 420, 756, 456], label: "No", default: true, effect: "back to Save image as, file unchanged"}
+
+keys:
+  enter: commits a field, presses OK in Save, and presses No (the default) in the replace question
+  tab: commits a field and moves to the next one
+  escape: closes a popup or dialog, or cancels an edit
+  backspace: deletes (everything, if the text is selected)
+  ctrl+a: selects all of the focused field
+  up/down: move through the open Filter list

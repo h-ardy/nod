@@ -36,6 +36,23 @@ function nodConfig() {
   return { port, token, home };
 }
 
+// The agent's units this month, from usage.json (nod agent writes it). Null if it has never run.
+function agentUsage() {
+  let d = null;
+  try { d = JSON.parse(fs.readFileSync(path.join(nodConfig().home, 'usage.json'), 'utf8')); } catch (e) { return null; }
+  if (!d || typeof d.used !== 'number' || typeof d.allowance !== 'number') return null;
+  const month = new Date().toISOString().slice(0, 7);          // UTC, like the file
+  const used = d.month === month ? d.used : 0;                  // a new month starts from zero
+  const total = d.allowance + (d.month === month ? (d.extra || 0) : 0);
+  return { month, used, total, left: Math.max(0, total - used) };
+}
+function usageLine() {
+  const u = agentUsage();
+  if (!u) return 'Agent: no units used yet';
+  const n = (x) => x.toLocaleString('en-US');
+  return `Agent: ${n(u.used)} of ${n(u.total)} units this month, ${n(u.left)} left`;
+}
+
 // The panel covers about a fifth of the screen: 44% of the width by 48% of the height of the work area.
 function bounds() {
   const wa = screen.getPrimaryDisplay().workArea;
@@ -146,6 +163,7 @@ function buildMenu() {
   const login = app.getLoginItemSettings().openAtLogin;
   return Menu.buildFromTemplate([
     { label: 'Nod Dot', enabled: false },
+    { label: usageLine(), enabled: false },
     { type: 'separator' },
     { label: 'Corner', submenu: Object.entries(CORNERS).map(([id, label]) => ({
       label, type: 'radio', checked: settings.corner === id,
@@ -170,7 +188,7 @@ if (!app.requestSingleInstanceLock()) {
     tray = new Tray(trayIcon());
     tray.setToolTip('Nod Dot');
     tray.setContextMenu(buildMenu());
-    tray.on('click', () => tray.popUpContextMenu(buildMenu()));
+    tray.on('click', () => { tray.setToolTip(`Nod Dot. ${usageLine()}`); tray.popUpContextMenu(buildMenu()); });
     if (settings.practiceKey) createKeyWindow();
     screen.on('display-metrics-changed', () => win && win.setBounds(bounds()));
     screen.on('display-added', () => win && win.setBounds(bounds()));
@@ -180,6 +198,7 @@ if (!app.requestSingleInstanceLock()) {
 }
 
 ipcMain.handle('nod:config', () => ({ ...nodConfig(), corner: settings.corner, platform: process.platform }));
+ipcMain.handle('nod:usage', () => agentUsage());
 // Closed: every click passes through. Open: the panel takes the mouse so you can scroll the details.
 ipcMain.on('nod:expanded', (_e, open) => {
   if (!win) return;
