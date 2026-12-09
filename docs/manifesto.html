@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Silkscreen&display=swap">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="pages.css">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,7 +17,7 @@
 
 <header class="bar">
   <a class="logo" href="index.html">nod</a>
-  <nav class="links" aria-label="Pages"><a href="individuals.html">Individuals</a><a href="teams.html">Teams</a><a href="server.html">Server</a><a href="manifesto.html" aria-current="page">Manifesto</a><a href="cognate.html">Cognate</a><a href="index.html#try">Try it</a></nav>
+  <nav class="links" aria-label="Pages"><a href="individuals.html">Individuals</a><a href="teams.html">Teams</a><a href="manifesto.html" aria-current="page">Manifesto</a><a href="cognate.html">Cognate</a><a href="index.html#try">Try it</a></nav>
   <a class="cta" href="index.html#list">Join the waitlist</a>
 </header>
 
@@ -27,6 +28,8 @@
     <nav class="legal-nav" aria-label="On this page"><a href="#manifesto">What we believe</a><a href="#roadmap">Roadmap</a><a href="#wont">What Nod won&rsquo;t do</a></nav>
   </div>
 </header>
+<div class="wrap"><figure class="shot" style="margin-bottom:24px"><img width="2000" height="1250" src="img/mac-roadmap.jpg" alt="A Mac desktop: Claude Code tries to read the .env file, and the Nod panel stops it as a secrets read with the code R2D" loading="lazy"><figcaption><b>Where it&rsquo;s going: reading secrets stops and asks</b><span>A mockup of the planned guard. The panel is the real Nod app.</span></figcaption></figure></div>
+
 
 <section class="block bp" id="manifesto" style="border-top:0">
   <span class="ref" aria-hidden="true">B-01 <b>MANIFESTO</b></span>
@@ -35,15 +38,11 @@
       <div class="a"><h2>What we believe.</h2></div>
       <div class="b"><p class="lede">AI agents are getting good enough to do real work on your computer. We want people to hand them more, without losing track of what they do or who said yes.</p></div>
     </div>
-    <div class="rows rise" style="margin-top:40px">
-      <div><span class="n">Agents should do the work.</span><span class="d">Nobody wants to approve every command. A tool that asks all day gets switched off, and then it protects no one. Nod stays quiet while your agent does normal work.</span></div>
-      <div><span class="n">You should know what your agent did.</span><span class="d">Code review checks what an agent writes. Almost nothing checks what it does on your machine while it writes: the files it opens, the commands it runs, where it sends your data. Nod shows you.</span></div>
-      <div><span class="n">Code decides, not another AI.</span><span class="d">An AI that checks another AI can be fooled by the same hidden instruction. Nod&rsquo;s rules are plain code. The same action gets the same answer every time, and you can read every rule.</span></div>
-      <div><span class="n">People decide the risky moments.</span><span class="d">When an action crosses a line, a person says yes or no. You see exactly what you&rsquo;re approving, and you can answer &ldquo;no, do this instead.&rdquo;</span></div>
-      <div><span class="n">A yes has to be real.</span><span class="d">Malware on your laptop shouldn&rsquo;t be able to fake your approval. Nod will sign each yes with a key your computer can&rsquo;t reach.</span></div>
-      <div><span class="n">Your work stays on your machine.</span><span class="d">Nod runs on your computer, and the code is open source, so you can check exactly what it does with your files and commands.</span></div>
-      <div><span class="n">The key is a choice.</span><span class="d">The key is the fastest way to answer and the hardest to fake. You shouldn&rsquo;t need to buy one to start, so Nod will also work from your phone.</span></div>
-      <div><span class="n">Say what&rsquo;s real.</span><span class="d">This page separates what works today from what is still a plan. If something isn&rsquo;t built yet, we say so.</span></div>
+    <div class="values rise">
+      <div><h3>Agents should do the work.</h3><p>Nobody wants to approve every command. Nod stays quiet through normal work and only asks when something crosses a line.</p></div>
+      <div><h3>Code decides, people sign off.</h3><p>An AI checking another AI can be fooled by the same hidden instruction. Nod&rsquo;s rules are plain code you can read, and the risky moments go to a person.</p></div>
+      <div><h3>A yes has to be real.</h3><p>You see exactly what you&rsquo;re approving. Nod will sign each yes with a key your computer can&rsquo;t reach, so malware can&rsquo;t fake it.</p></div>
+      <div><h3>Open and honest.</h3><p>Nod runs on your computer and the code is open source. This page says what works today and what is still a plan.</p></div>
     </div>
   </div>
 </section>
@@ -114,8 +113,8 @@
       <p>Sit back and nod.</p>
     </div>
     <nav class="foot-cols" aria-label="Footer">
-      <div><p class="fh">Nod</p><a href="individuals.html">Individuals</a><a href="teams.html">Teams</a><a href="server.html">Server</a><a href="manifesto.html">Manifesto</a><a href="cognate.html">Cognate</a><a href="index.html#try">Try it</a><a href="index.html#list">Waitlist</a></div>
-      <div><p class="fh">Build</p><a href="https://github.com/h-ardy/nod">Code on GitHub</a><a href="simulator.html">Stack simulator</a><a href="mirror.html">Screen mirror</a><a href="server.html#dibu">Meet Dibu</a></div>
+      <div><p class="fh">Nod</p><a href="individuals.html">Individuals</a><a href="teams.html">Teams</a><a href="manifesto.html">Manifesto</a><a href="cognate.html">Cognate</a><a href="index.html#try">Try it</a><a href="index.html#list">Waitlist</a></div>
+      <div><p class="fh">Build</p><a href="https://github.com/h-ardy/nod">Code on GitHub</a><a href="simulator.html">Stack simulator</a><a href="mirror.html">Screen mirror</a><a href="teams.html#dibu">Meet Dibu</a></div>
       <div><p class="fh">Fine print</p><a href="legal.html#terms">Terms</a><a href="legal.html#cookies">Cookies</a><a href="legal.html#kids">Under 13</a></div>
     </nav>
     <div class="foot-house"><svg class="house-svg" viewBox="0 0 320 215.5" role="img" aria-label="Dibu's doghouse">
@@ -123,7 +122,21 @@
   <path d="M46 98 V214 H214 V98"/>
   <path d="M50 128 H96 M164 128 H210" stroke-width="2.2" opacity=".55"/><path d="M50 156 H96 M164 156 H210" stroke-width="2.2" opacity=".55"/><path d="M50 184 H96 M164 184 H210" stroke-width="2.2" opacity=".55"/>
   <path d="M96 214 V160 C96 128 164 128 164 160 V214Z" fill="#0F100E"/>
-  <path d="M104 214 V162 C104 140 156 140 156 162 V214" stroke-width="2" opacity=".45"/>
+  <g transform="translate(99 136) scale(.238)" class="dibu-peek"><g fill="#0F100E" stroke="#EDEBE4" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M44 234 C44 206 64 190 130 190 C196 190 216 206 216 234Z"/>
+        <path d="M64 112 C56 86 50 52 52 30 C53 19 63 15 71 22 C89 38 104 58 113 80"/><path d="M72 94 C67 74 64 54 66 40 C78 52 90 66 98 80" stroke-width="2.4"/>
+        <g transform="translate(260 0) scale(-1 1)"><path d="M64 112 C56 86 50 52 52 30 C53 19 63 15 71 22 C89 38 104 58 113 80"/><path d="M72 94 C67 74 64 54 66 40 C78 52 90 66 98 80" stroke-width="2.4"/></g>
+        <path d="M130 70 C82 70 50 96 46 132 C44 150 48 164 56 176 L49 182 L62 186 L57 194 L72 194 C88 206 110 211 130 211 C150 211 172 206 188 194 L203 194 L198 186 L211 182 L204 176 C212 164 216 150 214 132 C210 96 178 70 130 70Z"/>
+        <ellipse cx="97" cy="104" rx="7.5" ry="5" stroke-width="2.6"/><ellipse cx="163" cy="104" rx="7.5" ry="5" stroke-width="2.6"/>
+        <path d="M119 110 C121 124 121 136 117 148" stroke-width="2.6"/><path d="M141 110 C139 124 139 136 143 148" stroke-width="2.6"/>
+        <circle cx="97" cy="128" r="14.5" stroke-width="3"/><circle cx="163" cy="128" r="14.5" stroke-width="3"/>
+        <circle cx="97" cy="129" r="9.5" fill="#EDEBE4" stroke="none"/><circle cx="163" cy="129" r="9.5" fill="#EDEBE4" stroke="none"/>
+        <circle cx="100.5" cy="125" r="3.4" fill="#0F100E" stroke="none"/><circle cx="166.5" cy="125" r="3.4" fill="#0F100E" stroke="none"/>
+        <path d="M130 146 C152 146 170 155 170 173 C170 191 152 201 130 201 C108 201 90 191 90 173 C90 155 108 146 130 146Z"/>
+        <path d="M124 184 C122 198 138 198 136 184" stroke-width="2.6" fill="var(--amber)"/>
+        <path d="M116 155 C116 149 144 149 144 155 C144 163 136 169 130 169 C124 169 116 163 116 155Z" fill="#EDEBE4"/>
+        <path d="M130 169 V176 M130 176 C124 184 113 184 107 178 M130 176 C136 184 147 184 153 178" stroke-width="3" fill="none"/>
+      </g></g>
   <path d="M20 108 L130 22 L240 108 L226 120 L130 46 L34 120Z"/>
   <path d="M60 86 L130 32 M200 86 L130 32" stroke-width="2" opacity=".45"/>
   <g transform="rotate(-4 130 98)"><rect x="98" y="86" width="64" height="24" rx="4"/>

@@ -31,7 +31,7 @@ window.drawContours = function (ctx, w, h, o = {}) {
         case 5: seg(Lf, T); seg(B, R); break; case 10: seg(T, R); seg(Lf, B); break;
       }
     }
-    ctx.strokeStyle = major ? (o.major || 'rgba(237,235,228,.13)') : (o.line || 'rgba(237,235,228,.055)');
+    ctx.strokeStyle = major ? (o.major || 'rgba(23,22,15,.10)') : (o.line || 'rgba(23,22,15,.045)');
     ctx.lineWidth = major ? (o.mw || 1.3) : (o.lw || 1);
     ctx.stroke();
   }
@@ -581,7 +581,7 @@ if (document.getElementById('intro')) {
   paint(); requestAnimationFrame(frame);
   const c = intro.querySelector('canvas'), x = c.getContext('2d');
   c.width = 1800; c.height = 1100;
-  window.drawContours(x, c.width, c.height, { step: 5, levels: 40, scale: 1 / 520, seed: 5, line: 'rgba(237,235,228,.16)', major: 'rgba(229,181,58,.42)', lw: 1.1, mw: 1.6 });
+  window.drawContours(x, c.width, c.height, { step: 5, levels: 40, scale: 1 / 520, seed: 5, line: 'rgba(23,22,15,.12)', major: 'rgba(229,181,58,.42)', lw: 1.1, mw: 1.6 });
 }
 
 
