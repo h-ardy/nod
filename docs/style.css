@@ -626,3 +626,10 @@
   .fallback[style*="flex"] ~ .glload{display:none}
 
 .dibu-peek *{vector-effect:non-scaling-stroke}.dibu-peek *{stroke-width:2.1px}
+
+/* inner padding for rounded blocks so content clears the corners */
+.bench .agents{padding:clamp(26px,3vw,40px) clamp(24px,3vw,40px)}
+@media (max-width:980px){.bench .agents{padding:28px clamp(20px,5vw,32px)}}
+.withstrip .lg{filter:none;opacity:.88}
+.lanes .wrap{padding-inline:clamp(44px,6vw,96px)}
+.sheet .wrap{padding-inline:clamp(36px,5vw,80px)}
